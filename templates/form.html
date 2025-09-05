@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+    .blurred {
+        filter: blur(2px);
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    .biopsy-disabled {
+        color: #888 !important;
+        opacity: 0.5;
+        pointer-events: none;
+        cursor: default !important;
+        transition: opacity 0.2s;
+    }
+    .biopsy-enabled {
+        color: inherit !important;
+        opacity: 1;
+        pointer-events: auto;
+        cursor: pointer !important;
+        transition: opacity 0.2s;
+    }
+    </style>
+    <title>Gail Risk Assessment</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% if not five_year_risk %}
+        <form method="post" id="gailForm">
+            <!-- ...existing form fields (copy all from above)... -->
+            <h3>Patient Eligibility</h3>
+            <label>History of breast cancer, DCIS, LCIS, or chest radiation for Hodgkin lymphoma?</label><br>
+            <select name="eligibility_cancer_history" id="eligibility_cancer_history" required>
+                <option value="">--Select--</option>
+                <option value="no" {% if answers and answers['eligibility_cancer_history']=='no' %}selected{% endif %}>No</option>
+                <option value="yes" {% if answers and answers['eligibility_cancer_history']=='yes' %}selected{% endif %}>Yes</option>
+            </select>
+            <div id="cancerWarning" style="background:#ffeaea;color:#b30000;padding:10px 18px;border-radius:8px;margin:10px 0;font-weight:bold;display:none;" role="alert" aria-live="assertive"></div>
+            <br>
+            <label>BRCA1/BRCA2 mutation or genetic syndrome?</label><br>
+            <select name="eligibility_brca" id="eligibility_brca" required>
+                <option value="">--Select--</option>
+                <option value="no" {% if answers and answers['eligibility_brca']=='no' %}selected{% endif %}>No</option>
+                <option value="yes" {% if answers and answers['eligibility_brca']=='yes' %}selected{% endif %}>Yes</option>
+                <option value="unknown" {% if answers and answers['eligibility_brca']=='unknown' %}selected{% endif %}>Unknown</option>
+            </select>
+            <div id="brcaWarning" style="background:#ffeaea;color:#b30000;padding:10px 18px;border-radius:8px;margin:10px 0;font-weight:bold;display:none;" role="alert" aria-live="assertive"></div>
+            <br>
+            <div id="mainFormFields">
+                <h3>Demographics</h3>
+                <label for="age">Age (35-85):</label>
+                <input type="number" id="age" name="age" min="35" max="85" required value="{% if answers %}{{ answers['age'] }}{% endif %}"><br><br>
+                <label for="race">Race/Ethnicity:</label>
+                <select id="race" name="race" required>
+                    <option value="">--Select--</option>
+                    <option value="white" {% if answers and answers['race']=='white' %}selected{% endif %}>White</option>
+                    <option value="black" {% if answers and answers['race']=='black' %}selected{% endif %}>Black/African American</option>
+                    <option value="hispanic" {% if answers and answers['race']=='hispanic' %}selected{% endif %}>Hispanic/Latina</option>
+                    <option value="asian" {% if answers and answers['race']=='asian' %}selected{% endif %}>Asian</option>
+                    <option value="other" {% if answers and answers['race']=='other' %}selected{% endif %}>Other</option>
+                </select><br><br>
+                <label for="subrace">Sub race/ethnicity or place of birth:</label>
+                <input type="text" id="subrace" name="subrace" value="{% if answers %}{{ answers['subrace'] }}{% endif %}"><br><br>
+                <h3>Patient & Family History</h3>
+                <label>Ever had a breast biopsy with benign diagnosis?</label><br>
+                <select name="biopsy_benign" id="biopsy_benign" required aria-controls="biopsyFollowup">
+                    <option value="">--Select--</option>
+                    <option value="no" {% if answers and answers['biopsy_benign']=='no' %}selected{% endif %}>No</option>
+                    <option value="yes" {% if answers and answers['biopsy_benign']=='yes' %}selected{% endif %}>Yes</option>
+                    <option value="unknown" {% if answers and answers['biopsy_benign']=='unknown' %}selected{% endif %}>Unknown</option>
+                </select><br><br>
+                <div id="biopsyFollowup">
+                    <label id="benignNumLabel">Number of breast biopsies with benign diagnosis:</label><br>
+                    <select name="biopsy_benign_num" id="biopsy_benign_num">
+                        <option value="">--Select--</option>
+                        <option value="0" {% if answers and answers['biopsy_benign_num']=='0' %}selected{% endif %}>0</option>
+                        <option value="1" {% if answers and answers['biopsy_benign_num']=='1' %}selected{% endif %}>1</option>
+                        <option value="2" {% if answers and answers['biopsy_benign_num']=='2' %}selected{% endif %}>2 or more</option>
+                    </select><br><br>
+                    <label id="atypicalLabel">Ever had a breast biopsy with atypical hyperplasia?</label><br>
+                    <select name="biopsy_atypical" id="biopsy_atypical" required>
+                        <option value="">--Select--</option>
+                        <option value="no" {% if answers and answers['biopsy_atypical']=='no' %}selected{% endif %}>No</option>
+                        <option value="yes" {% if answers and answers['biopsy_atypical']=='yes' %}selected{% endif %}>Yes</option>
+                        <option value="unknown" {% if answers and answers['biopsy_atypical']=='unknown' %}selected{% endif %}>Unknown</option>
+                    </select><br><br>
+                </div>
+                <label>Age at first menstrual period:</label><br>
+                <select name="menarche_age" id="menarche_age" required>
+                    <option value="">--Select--</option>
+                    <option value="7-11" {% if answers and answers['menarche_age']=='7-11' %}selected{% endif %}>7 to 11</option>
+                    <option value="12-13" {% if answers and answers['menarche_age']=='12-13' %}selected{% endif %}>12 to 13</option>
+                    <option value="14+" {% if answers and answers['menarche_age']=='14+' %}selected{% endif %}>14 or older</option>
+                </select><br><br>
+                <label>Age at first live birth:</label><br>
+                <select name="first_birth_age" id="first_birth_age" required>
+                    <option value="">--Select--</option>
+                    <option value="none" {% if answers and answers['first_birth_age']=='none' %}selected{% endif %}>No births</option>
+                    <option value="<20" {% if answers and answers['first_birth_age']=='<20' %}selected{% endif %}>Under 20</option>
+                    <option value="20-24" {% if answers and answers['first_birth_age']=='20-24' %}selected{% endif %}>20-24</option>
+                    <option value="25-29" {% if answers and answers['first_birth_age']=='25-29' %}selected{% endif %}>25-29</option>
+                    <option value="30+" {% if answers and answers['first_birth_age']=='30+' %}selected{% endif %}>30 or older</option>
+                </select><br><br>
+                <label>Number of first-degree relatives (mother, sisters, daughters) with breast cancer:</label><br>
+                <select name="relatives_bc" id="relatives_bc" required>
+                    <option value="">--Select--</option>
+                    <option value="0" {% if answers and answers['relatives_bc']=='0' %}selected{% endif %}>None</option>
+                    <option value="1" {% if answers and answers['relatives_bc']=='1' %}selected{% endif %}>One</option>
+                    <option value="2+" {% if answers and answers['relatives_bc']=='2+' %}selected{% endif %}>More than one</option>
+                    <option value="unknown" {% if answers and answers['relatives_bc']=='unknown' %}selected{% endif %}>Unknown</option>
+                </select><br><br>
+                    <input type="submit" value="Calculate Risk">
+                </div>
+        </form>
+    {% else %}
+        <div class="result-container">
+            <h2>Personalized Results</h2>
+            {% if warning %}
+                <div style="background:#ffeaea;color:#b30000;padding:18px 24px;border-radius:8px;margin-bottom:24px;font-weight:bold;">
+                    {{ warning }}
+                </div>
+            {% else %}
+                <p><strong>Note:</strong> This tool cannot accurately calculate risk for women with a medical history of breast cancer, DCIS or LCIS. Other tools may be more appropriate for women with known mutations in either the BRCA1 or BRCA2 gene, or other hereditary syndromes associated with higher risks of breast cancer. See Other Risk Assessment Tools for more information.</p>
+                <p>Although a patient's risk may be accurately estimated, these predictions do not allow one to say precisely which woman will develop breast cancer.<br>
+                Some women who do not develop breast cancer have higher risk estimates than those who do develop the disease.<br>
+                This tool was designed for use by health professionals. If you are not a health professional, you are encouraged to print these results and discuss them with your provider.</p>
+                <hr>
+                <h3>5-Year Risk of Developing Breast Cancer</h3>
+                <div class="pie-section">
+                    <div style="text-align: center;">
+                        <div style="font-weight: bold;">Patient Risk</div>
+                        <div style="font-size: 2em; color: #e74c3c;">{{ five_year_risk }}%</div>
+                        <canvas id="fiveYearPatientPie" width="120" height="120"></canvas>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-weight: bold;">Average Risk</div>
+                        <div style="font-size: 2em; color: #3498db;">{{ five_year_avg_risk }}%</div>
+                        <canvas id="fiveYearAvgPie" width="120" height="120"></canvas>
+                    </div>
+                    <div style="flex: 1;">
+                        <p>Based on the information provided, the patient's estimated risk for developing invasive breast cancer over the next 5 years is <span style="color:red;">{{ five_year_risk }}%</span>, presented in red since hers is higher than the average risk of <span style="color:blue;">{{ five_year_avg_risk }}%</span> for women of the same age and race/ethnicity in the general U.S. population.</p>
+                    </div>
+                </div>
+                <h3>Lifetime Risk of Developing Breast Cancer</h3>
+                <div class="pie-section">
+                    <div style="text-align: center;">
+                        <div style="font-weight: bold;">Patient Risk</div>
+                        <div style="font-size: 2em; color: #e74c3c;">{{ lifetime_risk }}%</div>
+                        <canvas id="lifetimePatientPie" width="120" height="120"></canvas>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-weight: bold;">Average Risk</div>
+                        <div style="font-size: 2em; color: #3498db;">{{ lifetime_avg_risk }}%</div>
+                        <canvas id="lifetimeAvgPie" width="120" height="120"></canvas>
+                    </div>
+                    <div style="flex: 1;">
+                        <p>Based on the information provided, the woman's estimated risk for developing invasive breast cancer over her lifetime (to age 90) is <span style="color:red;">{{ lifetime_risk }}%</span>, presented in red since hers is higher than the average risk of <span style="color:blue;">{{ lifetime_avg_risk }}%</span> for women of the same age and race/ethnicity in the general U.S. population.</p>
+                    </div>
+                </div>
+                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                <script>
+                // Small Pie Chart for Patient Risk (5-Year)
+                new Chart(document.getElementById('fiveYearPatientPie').getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Risk', 'Other'],
+                        datasets: [{
+                            data: [{{ five_year_risk }}, 100 - {{ five_year_risk }}],
+                            backgroundColor: ['#e74c3c', '#f4f4f4'],
+                        }]
+                    },
+                    options: { plugins: { legend: { display: false } } }
+                });
+                // Small Pie Chart for Average Risk (5-Year)
+                new Chart(document.getElementById('fiveYearAvgPie').getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Risk', 'Other'],
+                        datasets: [{
+                            data: [{{ five_year_avg_risk }}, 100 - {{ five_year_avg_risk }}],
+                            backgroundColor: ['#3498db', '#f4f4f4'],
+                        }]
+                    },
+                    options: { plugins: { legend: { display: false } } }
+                });
+                // Small Pie Chart for Patient Risk (Lifetime)
+                new Chart(document.getElementById('lifetimePatientPie').getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Risk', 'Other'],
+                        datasets: [{
+                            data: [{{ lifetime_risk }}, 100 - {{ lifetime_risk }}],
+                            backgroundColor: ['#e74c3c', '#f4f4f4'],
+                        }]
+                    },
+                    options: { plugins: { legend: { display: false } } }
+                });
+                // Small Pie Chart for Average Risk (Lifetime)
+                new Chart(document.getElementById('lifetimeAvgPie').getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Risk', 'Other'],
+                        datasets: [{
+                            data: [{{ lifetime_avg_risk }}, 100 - {{ lifetime_avg_risk }}],
+                            backgroundColor: ['#3498db', '#f4f4f4'],
+                        }]
+                    },
+                    options: { plugins: { legend: { display: false } } }
+                });
+                </script>
+            {% endif %}
+            <hr>
+            <h3>Your Answers</h3>
+            <table>
+                <tr><th>Question</th><th>Answer</th></tr>
+                <tr><td>History of breast cancer, DCIS, LCIS, or chest radiation for Hodgkin lymphoma?</td><td>{{ answers.eligibility_cancer_history }}</td></tr>
+                <tr><td>BRCA1/BRCA2 mutation or genetic syndrome?</td><td>{{ answers.eligibility_brca }}</td></tr>
+                <tr><td>Age</td><td>{{ answers.age }}</td></tr>
+                <tr><td>Race/Ethnicity</td><td>{{ answers.race }}</td></tr>
+                <tr><td>Sub race/ethnicity or place of birth</td><td>{{ answers.subrace }}</td></tr>
+                <tr><td>Ever had a breast biopsy with benign diagnosis?</td><td>{{ answers.biopsy_benign }}</td></tr>
+                <tr><td>Number of breast biopsies with benign diagnosis</td><td>{{ answers.biopsy_benign_num }}</td></tr>
+                <tr><td>Ever had a breast biopsy with atypical hyperplasia?</td><td>{{ answers.biopsy_atypical }}</td></tr>
+                <tr><td>Age at first menstrual period</td><td>{{ answers.menarche_age }}</td></tr>
+                <tr><td>Age at first live birth</td><td>{{ answers.first_birth_age }}</td></tr>
+                <tr><td>Number of first-degree relatives with breast cancer</td><td>{{ answers.relatives_bc }}</td></tr>
+            </table>
+            <br>
+            <a href="/">Edit Responses</a> | <a href="/">Start A New Assessment</a>
+        </div>
+    {% endif %}
+    <script>
+    // Eligibility warning logic only (no localStorage persistence)
+    document.addEventListener('DOMContentLoaded', function() {
+        var cancerSelect = document.getElementById('eligibility_cancer_history');
+        var brcaSelect = document.getElementById('eligibility_brca');
+        var cancerWarning = document.getElementById('cancerWarning');
+        var brcaWarning = document.getElementById('brcaWarning');
+        var form = document.getElementById('gailForm');
+        var mainFields = document.getElementById('mainFormFields');
+
+        function updateCancerWarning() {
+            if (cancerSelect.value === 'yes') {
+                cancerWarning.textContent = 'This patient is NOT eligible for Gail risk calculation due to history of breast cancer, DCIS, LCIS, or chest radiation.';
+                cancerWarning.style.display = 'block';
+                mainFields.classList.add('blurred');
+            } else {
+                cancerWarning.textContent = '';
+                cancerWarning.style.display = 'none';
+                mainFields.classList.remove('blurred');
+            }
+        }
+
+        function updateBrcaWarning() {
+            if (brcaSelect.value === 'yes') {
+                brcaWarning.textContent = 'This patient is NOT eligible for Gail risk calculation due to BRCA1/BRCA2 mutation or genetic syndrome.';
+                brcaWarning.style.display = 'block';
+            } else {
+                brcaWarning.textContent = '';
+                brcaWarning.style.display = 'none';
+            }
+        }
+
+        cancerSelect.addEventListener('change', updateCancerWarning);
+        brcaSelect.addEventListener('change', updateBrcaWarning);
+
+        // Initial state
+        updateCancerWarning();
+        updateBrcaWarning();
+
+        // Form validation
+        form.addEventListener('submit', function(e) {
+            if (cancerSelect.value === 'yes') {
+                cancerWarning.textContent = 'This patient is NOT eligible for Gail risk calculation due to history of breast cancer, DCIS, LCIS, or chest radiation.';
+                cancerWarning.style.display = 'block';
+                mainFields.classList.add('blurred');
+                e.preventDefault();
+                cancerSelect.focus();
+            }
+        });
+
+        // Biopsy follow-up logic
+        var benignSelect = document.getElementById('biopsy_benign');
+        var followupDiv = document.getElementById('biopsyFollowup');
+        var benignNumLabel = document.getElementById('benignNumLabel');
+        var benignNumSelect = document.getElementById('biopsy_benign_num');
+        var atypicalLabel = document.getElementById('atypicalLabel');
+        var atypicalSelect = document.getElementById('biopsy_atypical');
+
+        function setBiopsyFollowupState(enabled) {
+            if (enabled) {
+                benignNumLabel.classList.remove('biopsy-disabled');
+                benignNumLabel.classList.add('biopsy-enabled');
+                benignNumSelect.classList.remove('biopsy-disabled');
+                benignNumSelect.classList.add('biopsy-enabled');
+                benignNumSelect.disabled = false;
+                benignNumSelect.setAttribute('aria-disabled', 'false');
+
+                atypicalLabel.classList.remove('biopsy-disabled');
+                atypicalLabel.classList.add('biopsy-enabled');
+                atypicalSelect.classList.remove('biopsy-disabled');
+                atypicalSelect.classList.add('biopsy-enabled');
+                atypicalSelect.disabled = false;
+                atypicalSelect.setAttribute('aria-disabled', 'false');
+            } else {
+                benignNumLabel.classList.remove('biopsy-enabled');
+                benignNumLabel.classList.add('biopsy-disabled');
+                benignNumSelect.classList.remove('biopsy-enabled');
+                benignNumSelect.classList.add('biopsy-disabled');
+                benignNumSelect.disabled = true;
+                benignNumSelect.setAttribute('aria-disabled', 'true');
+                benignNumSelect.value = '';
+
+                atypicalLabel.classList.remove('biopsy-enabled');
+                atypicalLabel.classList.add('biopsy-disabled');
+                atypicalSelect.classList.remove('biopsy-enabled');
+                atypicalSelect.classList.add('biopsy-disabled');
+                atypicalSelect.disabled = true;
+                atypicalSelect.setAttribute('aria-disabled', 'true');
+                atypicalSelect.value = '';
+            }
+        }
+
+        function updateBiopsyFollowup() {
+            if (benignSelect.value === 'yes') {
+                setBiopsyFollowupState(true);
+            } else {
+                setBiopsyFollowupState(false);
+            }
+        }
+
+        benignSelect.addEventListener('change', updateBiopsyFollowup);
+        // Initial state
+        updateBiopsyFollowup();
+    });
+    </script>
+</body>
+</html>
